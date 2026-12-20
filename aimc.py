@@ -1,111 +1,71 @@
-from codibase import simular
+"""
+Aim (c): sensitivity to the physical parameters U_inf and rho.
+Expected: V scales with U_inf, p - p_inf with rho U_inf^2, and Cp does not change.
+"""
+import os
 import numpy as np
 import matplotlib.pyplot as plt
-import os
+from solver import simulate, P_INF
 
 os.makedirs('figures', exist_ok=True)
-p_inf = 101325.0  # Pressió de referència [Pa] (la mateixa que a CodiBase)
 
-# =========================================================
-# 1. DEFINIM ELS CASOS A PROVAR: (nom, U_inf [m/s], rho [kg/m^3])
-# =========================================================
-casos_aire = [
-    (0.5, 1.225),
-    (1.0, 1.225),  # Cas de referència
-    (2.0, 1.225),
-    (5.0, 1.225),
-]
-cas_aigua = (1.0, 998.0)
+# Cases: (U_inf [m/s], rho [kg/m^3])
+air_cases = [(0.5, 1.225), (1.0, 1.225), (2.0, 1.225), (5.0, 1.225)]  # U = 1: reference
+water_case = (1.0, 998.0)
 
-# Llistes buides per guardar els resultats de l'aire i fer les gràfiques
-U_llista = []
-vmax_llista = []
-dpmin_llista = []
+U_list, vmax_list, dpmin_list = [], [], []
+Cp_profiles = []  # Cp along a horizontal line just above the cylinder (y = 3.6 m)
 
-# Guardarem també el perfil de Cp sobre el cilindre (a y = 3.6 m) per comparar-los
-perfils_Cp = []
-
-print("=== AIM (c): SENSIBILITAT A U_inf I DENSITAT (rho) ===")
-print(f"{'Cas':<18} | {'V_max [m/s]':>11} | {'V_max/U':>7} | {'p_min - p_inf [Pa]':>18} | {'Cp_min':>7} | {'Iters':>5}")
+print("=== AIM (c): SENSITIVITY TO U_inf AND DENSITY rho ===")
+print(f"{'Case':<18} | {'V_max [m/s]':>11} | {'V_max/U':>7} | {'p_min - p_inf [Pa]':>18} | {'Cp_min':>7} | {'Iters':>5}")
 print("-" * 80)
 
-# =========================================================
-# 2. EXECUTEM ELS CASOS D'AIRE (canvia U_inf)
-# =========================================================
-for U_val, rho_val in casos_aire:
-    res = simular(U_inf=U_val, rho=rho_val)
 
-    V_max = res['V_max']
-    V_adim = V_max / U_val
-    # Pressió mínima relativa al fluid (fora de la màscara del cilindre)
-    dp_min = np.min(res['p'][~res['mask']]) - p_inf
+def run_case(U, rho, label):
+    res = simulate(U_inf=U, rho=rho)
+    V_max = res['V_max'] * U  # simulate() returns V_max / U_inf
+    dp_min = np.min(res['p'][~res['solid']]) - P_INF
+    j_line = int(round(3.6 / res['dx']))
+    Cp_profiles.append((label, res['X'][:, j_line], res['Cp'][:, j_line]))
+    print(f"{label:<18} | {V_max:11.3f} | {res['V_max']:7.3f} | {dp_min:18.2f} | {res['Cp_min']:7.3f} | {res['iterations']:5d}")
+    return V_max, dp_min
 
-    U_llista.append(U_val)
-    vmax_llista.append(V_max)
-    dpmin_llista.append(dp_min)
 
-    # Agafem una línia horitzontal just per sobre del cilindre (y = 3.6 m)
-    j_dalt = int(round(3.6 / res['dx']))
-    perfils_Cp.append((f'Aire, U={U_val} m/s', res['X'][:, j_dalt], res['Cp'][:, j_dalt]))
+for U, rho in air_cases:
+    V_max, dp_min = run_case(U, rho, f'Air, U={U} m/s')
+    U_list.append(U)
+    vmax_list.append(V_max)
+    dpmin_list.append(dp_min)
+run_case(*water_case, 'Water, U=1.0 m/s')
 
-    print(
-        f"{'Aire U=' + str(U_val) + ' m/s':<18} | {V_max:11.3f} | {V_adim:7.3f} | {dp_min:18.2f} | {res['Cp_min']:7.3f} | {res['iteracions']:5d}")
-
-# =========================================================
-# 3. EXECUTEM EL CAS D'AIGUA (canvia rho)
-# =========================================================
-U_aigua, rho_aigua = cas_aigua
-res_aigua = simular(U_inf=U_aigua, rho=rho_aigua)
-
-V_max_aigua = res_aigua['V_max']
-V_adim_aigua = V_max_aigua / U_aigua
-dp_min_aigua = np.min(res_aigua['p'][~res_aigua['mask']]) - p_inf
-
-j_dalt = int(round(3.6 / res_aigua['dx']))
-perfils_Cp.append(('Aigua, U=1.0 m/s', res_aigua['X'][:, j_dalt], res_aigua['Cp'][:, j_dalt]))
-
-print(
-    f"{'Aigua U=1.0 m/s':<18} | {V_max_aigua:11.3f} | {V_adim_aigua:7.3f} | {dp_min_aigua:18.2f} | {res_aigua['Cp_min']:7.3f} | {res_aigua['iteracions']:5d}")
-
-# =========================================================
-# 4. GRÀFICA 1: ESCALAT DE V_max I (p_min - p_inf) AMB U_inf
-# =========================================================
+# FIGURE 1: SCALING OF V_max AND (p_min - p_inf) WITH U_inf
 fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.5))
-
-# Esquerra: velocitat lineal
-ax1.plot(U_llista, vmax_llista, 'bo-', linewidth=2, markersize=7)
-ax1.set_xlabel('Velocitat d\'entrada U_inf [m/s]')
-ax1.set_ylabel('Velocitat màxima |V|_max [m/s]')
-ax1.set_title('Escalat lineal de la velocitat (aire)')
-ax1.grid(True)
-
-# Dreta: pressió quadràtica (|p_min - p_inf| o p_min - p_inf)
-ax2.plot(U_llista, dpmin_llista, 'rs-', linewidth=2, markersize=7)
-ax2.set_xlabel('Velocitat d\'entrada U_inf [m/s]')
-ax2.set_ylabel('p_min - p_inf [Pa]')
-ax2.set_title('Escalat quadràtic de la pressió (aire)')
-ax2.grid(True)
-
+ax1.plot(U_list, vmax_list, 'o-', color='C0', linewidth=2, markersize=7)
+ax1.set_xlabel('Inlet velocity U∞ [m/s]')
+ax1.set_ylabel('Maximum velocity |V|max [m/s]')
+ax1.set_title('Velocity scales linearly with U∞ (air)')
+ax1.grid(True, alpha=0.3)
+ax2.plot(U_list, dpmin_list, 's-', color='C3', linewidth=2, markersize=7)
+ax2.set_xlabel('Inlet velocity U∞ [m/s]')
+ax2.set_ylabel('p_min − p∞ [Pa]')
+ax2.set_title('Pressure scales with ρU∞² (air)')
+ax2.grid(True, alpha=0.3)
 plt.tight_layout()
-plt.savefig('figures/aim_c_escalat.png', dpi=300, bbox_inches='tight')
-plt.show()
+plt.savefig('figures/aim_c_scaling.png', dpi=300, bbox_inches='tight')
+plt.close()
 
-# =========================================================
-# 5. GRÀFICA 2: COMPROVACIÓ QUE Cp NO CANVIA MAI
-# =========================================================
+# FIGURE 2: Cp IS THE SAME IN ALL CASES
 plt.figure(figsize=(9, 5))
-estils = ['-', '--', ':', '-.', 'o']
-for (etiqueta, x_lin, cp_lin), estil in zip(perfils_Cp, estils):
-    if estil == 'o':
-        # Per a l'aigua posem punts espaiats perquè es vegi sobre les altres línies
-        plt.plot(x_lin[::5], cp_lin[::5], 'ko', markersize=4, label=etiqueta)
+styles = ['-', '--', ':', '-.', 'o']
+for (label, x_line, cp_line), style in zip(Cp_profiles, styles):
+    if style == 'o':
+        plt.plot(x_line[::5], cp_line[::5], 'ko', markersize=4, label=label)
     else:
-        plt.plot(x_lin, cp_lin, estil, linewidth=2, label=etiqueta)
-
-plt.xlabel('Posició x [m]')
-plt.ylabel('Coeficient de pressió Cp [-]')
-plt.title('Aim (c): Perfil de Cp a y = 3.6 m (tots els casos coincideixen)')
+        plt.plot(x_line, cp_line, style, linewidth=2, label=label)
+plt.xlabel('x [m]')
+plt.ylabel('Pressure coefficient Cp [-]')
+plt.title('Aim (c): Cp along y = 3.6 m (all cases collapse)')
 plt.legend()
-plt.grid(True)
+plt.grid(True, alpha=0.3)
 plt.savefig('figures/aim_c_Cp_constant.png', dpi=300, bbox_inches='tight')
-plt.show()
+plt.close()

@@ -1,0 +1,32 @@
+--- 1. GRID REFINEMENT (dx) ---
+dx = D/10  | V_max/U (corner) = 1.9151 | u/U at r=1.2R = 1.9151 | Gamma (dpsi=0.25 UD) = -0.7557 | Iters = 295
+dx = D/20  | V_max/U (corner) = 2.1481 | u/U at r=1.2R = 1.7589 | Gamma (dpsi=0.25 UD) = -0.7619 | Iters = 546
+dx = D/40  | V_max/U (corner) = 2.3277 | u/U at r=1.2R = 1.7003 | Gamma (dpsi=0.25 UD) = -0.7661 | Iters = 1006
+dx = D/80  | V_max/U (corner) = 2.4593 | u/U at r=1.2R = 1.7041 | Gamma (dpsi=0.25 UD) = -0.7691 | Iters = 1845
+
+--- 2. CONVERGENCE TOLERANCE (eps) ---
+eps = 1e-03 | V_max/U = 2.3222 | Cp_min = -4.3925 | Iters = 32
+eps = 1e-04 | V_max/U = 2.1980 | Cp_min = -3.8311 | Iters = 87
+eps = 1e-05 | V_max/U = 2.1543 | Cp_min = -3.6410 | Iters = 216
+eps = 1e-06 | V_max/U = 2.1490 | Cp_min = -3.6181 | Iters = 361
+
+--- 3. SOR RELAXATION FACTOR (omega) ---
+omega = 1.00 | Iters = 1871 | V_max/U = 2.1553
+omega = 1.50 | Iters = 844 | V_max/U = 2.1505
+omega = 1.70 | Iters = 519 | V_max/U = 2.1494
+omega = 1.80 | Iters = 361 | V_max/U = 2.1490
+omega = 1.90 | Iters = 215 | V_max/U = 2.1484
+omega = 1.95 | Iters = 246 | V_max/U = 2.1481
+omega = 1.98 | Iters = 478 | V_max/U = 2.1481
+Theoretical optimum: omega_opt = 2/(1 + pi/N) = 1.949
+
+--- 4. CHANNEL HEIGHT / BLOCKAGE (H/D), dx = D/40 ---
+H/D =  3.0 | u/U at r=1.2R = 1.8337 | speed-up vs H=24D: +10.14% | Allen-Vincenti: +9.00%
+H/D =  6.0 | u/U at r=1.2R = 1.7003 | speed-up vs H=24D: +2.13% | Allen-Vincenti: +2.14%
+H/D = 12.0 | u/U at r=1.2R = 1.6715 | speed-up vs H=24D: +0.40% | Allen-Vincenti: +0.43%
+H/D = 24.0 | u/U at r=1.2R = 1.6648 | speed-up vs H=24D: +0.00% | Allen-Vincenti: +0.00%
+
+--- 5. CHANNEL LENGTH (L/D) ---
+L/D =  6.0 | V_max/U = 2.1488 | Cp_min = -3.6174 | Iters = 377
+L/D = 10.0 | V_max/U = 2.1490 | Cp_min = -3.6181 | Iters = 361
+L/D = 20.0 | V_max/U = 2.1489 | Cp_min = -3.6180 | Iters = 363

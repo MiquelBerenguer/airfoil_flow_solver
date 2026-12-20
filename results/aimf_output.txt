@@ -1,0 +1,33 @@
+=== AIM (f) PART 1: CYLINDER (dx = D/20) ===
+dpsi/(UD) |   Gamma | rho U Gamma | L surface | L c.vol. | D surface | D c.vol.   [N/m]
+-------------------------------------------------------------------------------------
+    -0.50 |   1.524 |      1.8666 |    1.6025 |   1.9290 |   -0.0043 |  -0.0051
+    -0.25 |   0.762 |      0.9333 |    0.8013 |   0.9645 |   -0.0011 |  -0.0013
+     0.00 |   0.000 |      0.0000 |    0.0000 |   0.0000 |   -0.0000 |  -0.0000
+     0.25 |  -0.762 |     -0.9333 |   -0.8013 |  -0.9645 |   -0.0011 |  -0.0013
+     0.50 |  -1.524 |     -1.8666 |   -1.6025 |  -1.9290 |   -0.0043 |  -0.0051
+
+Control-volume lift / (rho U Gamma) = 1.033  (walls: flow is ~2-3% faster near the body)
+
+Grid convergence of the surface (staircase) lift, dpsi = +0.25 U D:
+  dx = D/20 : L surface / L control volume = 0.831   (error 16.9%)
+  dx = D/40 : L surface / L control volume = 0.881   (error 11.9%)
+  dx = D/80 : L surface / L control volume = 0.910   (error 9.0%)
+
+=== AIM (f) PART 2: NACA 0012 with Kutta condition (dx = c/80) ===
+alpha |  CL KJ | CL c.vol. | CL surface | CD c.vol. | CD surface | 2 pi alpha
+--------------------------------------------------------------------------------
+    0 |  0.000 |     0.000 |      0.000 |   -0.0000 |     0.0024 |      0.000
+    2 |  0.247 |     0.247 |      0.214 |   -0.0001 |     0.0078 |      0.219
+    4 |  0.482 |     0.482 |      0.419 |   -0.0002 |     0.0054 |      0.439
+    6 |  0.722 |     0.723 |      0.634 |   -0.0005 |     0.0167 |      0.658
+    8 |  0.954 |     0.956 |      0.862 |   -0.0009 |     0.0161 |      0.877
+
+Lift slope dCL/dalpha = 6.84 /rad = 1.089 x 2 pi   (thickness theory: 1.092 x 2 pi)
+
+Grid check, alpha = 4 deg:
+  dx = c/40 : CL = 0.487  -> CL/(2 pi alpha) = 1.110
+  dx = c/80 : CL = 0.482  -> CL/(2 pi alpha) = 1.098
+  dx = c/160: CL = 0.500  -> CL/(2 pi alpha) = 1.139
+
+Figures saved in figures/aim_f_*.png
