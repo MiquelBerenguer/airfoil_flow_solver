@@ -33,6 +33,7 @@ print(f"{'dpsi/(UD)':>9} | {'Gamma':>7} | {'rho U Gamma':>11} | {'L surface':>9}
       f"{'D surface':>9} | {'D c.vol.':>8}   [N/m]")
 print("-" * 85)
 cyl = []
+# same psi_b values as in aim (e), now computing the forces in each case
 for dpsi in [-0.5, -0.25, 0.0, 0.25, 0.5]:
     res = simulate(psi_b=U_INF * H / 2 + dpsi * U_INF * D, eps=1e-9)
     Ds, Ls = surface_forces(res)
@@ -46,6 +47,7 @@ print(f"\nControl-volume lift / (rho U Gamma) = {ratio:.3f}  (walls: flow is ~2-
 
 print("\nGrid convergence of the surface (staircase) lift, dpsi = +0.25 U D:")
 grid = []
+# same case on finer grids: the staircase lift should get closer to the control-volume one
 for n in [20, 40, 80]:
     dx = 1 / n
     res = simulate(dx=dx, psi_b=U_INF * H / 2 + 0.25, eps=1e-9, omega=2 / (1 + np.pi / (H / dx)))
@@ -95,6 +97,7 @@ print(f"{'alpha':>5} | {'CL KJ':>6} | {'CL c.vol.':>9} | {'CL surface':>10} | {'
       f"{'CD surface':>10} | {'2 pi alpha':>10}")
 print("-" * 80)
 naca = []
+# rerun each Kutta solution found in aim (e) and turn the forces into CL and CD
 for k in kutta:
     res = simulate(body='naca', dx=1/80, omega=1.95, eps=1e-9, alpha_deg=k['alpha'], psi_b=k['psi_b'])
     Ds, Ls = surface_forces(res)
@@ -116,6 +119,7 @@ print("\nGrid check, alpha = 4 deg:")
 for n in [40, 80, 160]:
     dx = 1 / n
     c = dict(body='naca', dx=dx, omega=2 / (1 + np.pi / (H / dx)), eps=1e-9, alpha_deg=4)
+    # two solves at psi_b = 2.8 and 3.0, then the straight line through them gives the root
     r1 = simulate(psi_b=2.8, **c)
     r2 = simulate(psi_b=3.0, psi_init=r1['psi'], **c)
     f1, f2 = kutta_residual(r1), kutta_residual(r2)
@@ -157,6 +161,7 @@ plt.close()
 fig, ax = plt.subplots(figsize=(7.5, 4.5))
 xi = np.linspace(0.005, 0.995, 300)
 yt = 5 * 0.12 * (0.2969 * np.sqrt(xi) - 0.1260 * xi - 0.3516 * xi ** 2 + 0.2843 * xi ** 3 - 0.1015 * xi ** 4)
+# alpha = 0 deg (black) and 6 deg (red), upper side solid and lower side dashed
 for r, color in [(naca[0], 'k'), (naca[3], 'C3')]:
     res = r['res']
     a = np.radians(r['alpha'])

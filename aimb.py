@@ -32,6 +32,7 @@ def optimal_omega(H, dx):
 print("--- 1. GRID REFINEMENT (dx) ---")
 n_list = [10, 20, 40, 80]
 vmax_dx, uprobe_dx, gamma_dx = [], [], []
+# for each grid: one symmetric run (V_max and probe) and one with circulation (Gamma)
 for n in n_list:
     dx = 1 / n
     res = simulate(dx=dx, eps=1e-9, omega=optimal_omega(6.0, dx))
@@ -70,6 +71,7 @@ plt.close()
 # 2. CONVERGENCE TOLERANCE (eps = 1e-3 to 1e-6)
 # =========================================================
 print("\n--- 2. CONVERGENCE TOLERANCE (eps) ---")
+# same case, only the stopping tolerance changes
 for eps in [1e-3, 1e-4, 1e-5, 1e-6]:
     res = simulate(eps=eps)
     print(f"eps = {eps:.0e} | V_max/U = {res['V_max']:.4f} | Cp_min = {res['Cp_min']:.4f} | Iters = {res['iterations']}")
@@ -80,6 +82,7 @@ for eps in [1e-3, 1e-4, 1e-5, 1e-6]:
 print("\n--- 3. SOR RELAXATION FACTOR (omega) ---")
 omegas = [1.0, 1.5, 1.7, 1.8, 1.9, 1.95, 1.98]
 iters_omega = []
+# same case, only omega changes; we count how many iterations it needs
 for omega in omegas:
     res = simulate(omega=omega)
     iters_omega.append(res['iterations'])
@@ -110,12 +113,14 @@ plt.close()
 print("\n--- 4. CHANNEL HEIGHT / BLOCKAGE (H/D), dx = D/40 ---")
 heights = [3.0, 6.0, 12.0, 24.0]
 u_H = []
+# one run per channel height, reading u at the probe point
 for H in heights:
     res = simulate(H=H, dx=1/40, eps=1e-9, omega=optimal_omega(H, 1/40))
     u_H.append(u_probe(res))
-u_ref = u_H[-1]
+u_ref = u_H[-1]  # H = 24D is wide enough to act as "no walls"
 speedup = [100 * (u / u_ref - 1) for u in u_H]
-allen = [100 * np.pi ** 2 / 12 * (1 / H) ** 2 - 100 * np.pi ** 2 / 12 * (1 / 24) ** 2 for H in heights]
+# theory also taken relative to H = 24D, so both are compared the same way
+allen =[100 * np.pi ** 2 / 12 * (1 / H) ** 2 - 100 * np.pi ** 2 / 12 * (1 / 24) ** 2 for H in heights]
 for H, u, s, a in zip(heights, u_H, speedup, allen):
     print(f"H/D = {H:4.1f} | u/U at r=1.2R = {u:.4f} | speed-up vs H=24D: {s:+.2f}% | Allen-Vincenti: {a:+.2f}%")
 
@@ -135,6 +140,7 @@ plt.close()
 # 5. CHANNEL LENGTH (L/D = 6, 10, 20)
 # =========================================================
 print("\n--- 5. CHANNEL LENGTH (L/D) ---")
+# same case with a shorter and a longer channel
 for L in [6.0, 10.0, 20.0]:
     res = simulate(L=L)
     print(f"L/D = {L:4.1f} | V_max/U = {res['V_max']:.4f} | Cp_min = {res['Cp_min']:.4f} | Iters = {res['iterations']}")

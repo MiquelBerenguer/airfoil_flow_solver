@@ -44,14 +44,17 @@ k = R ** 2 / r_eval ** 2
 Cp_theory_r = 1 - (1 - k) ** 2 * np.cos(theta) ** 2 - (1 + k) ** 2 * np.sin(theta) ** 2
 Cp_theory_surface = 1.0 - 4.0 * np.sin(theta) ** 2
 
-fine = simulate(dx=1/40, eps=1e-9, omega=1.95)
+fine = simulate(dx=1/40, eps=1e-9, omega=1.95)  # finer grid to see if we get closer to theory
 plt.figure(figsize=(8, 5))
 plt.plot(np.degrees(theta), Cp_theory_surface, ':', color='0.6', label='Theory on the surface (r = R)')
 plt.plot(np.degrees(theta), Cp_theory_r, 'k--', linewidth=2, label='Theory at r = 1.2R')
+# same comparison for the D/20 and D/40 grids
 for res, style, label in [(ref, 'o', 'Numerical, Δx = D/20'), (fine, '-', 'Numerical, Δx = D/40')]:
+    # points on the circle r = 1.2R, theta measured from the front (left) of the cylinder
     xq = res['xc'] - r_eval * np.cos(theta)
     yq = res['yc'] + r_eval * np.sin(theta)
     Cp_num = interpolate(res, res['Cp'], xq, yq)
+    # coarse grid as markers every 6 points so the plot stays readable
     plt.plot(np.degrees(theta)[::(6 if style == 'o' else 1)], Cp_num[::(6 if style == 'o' else 1)],
              style, color='C3', markersize=4, label=label)
 plt.xlabel('Angle θ from the front stagnation point [deg]')

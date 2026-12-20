@@ -15,6 +15,7 @@ def surface_Cp(res):
     """Cp at the first fluid node above the body, for every grid column that
     crosses the body. x is measured from the leading edge (x = 4.5 m)."""
     x_surf, cp_surf = [], []
+    # go column by column; only the columns that cross the body matter
     for i in range(res['X'].shape[0]):
         solid_nodes = np.where(res['solid'][i, :])[0]
         if len(solid_nodes) > 0:
@@ -79,6 +80,7 @@ plt.close()
 # =========================================================
 fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4.5))
 levels = np.linspace(0, 6, 61)  # same levels so both plots are comparable
+# left: cylinder, right: airfoil, both zoomed on the body
 for ax, res, title in [(ax1, res_cyl, 'Cylinder (D = 1 m)'), (ax2, res_0012, 'NACA 0012 (c = 1 m, α = 0°)')]:
     psi = np.ma.masked_where(res['solid'], res['psi'])
     ax.contourf(res['X'], res['Y'], psi, levels=levels, cmap='RdYlBu_r')

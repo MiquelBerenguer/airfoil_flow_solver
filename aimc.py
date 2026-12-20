@@ -24,13 +24,14 @@ print("-" * 80)
 def run_case(U, rho, label):
     res = simulate(U_inf=U, rho=rho)
     V_max = res['V_max'] * U  # simulate() returns V_max / U_inf
-    dp_min = np.min(res['p'][~res['solid']]) - P_INF
-    j_line = int(round(3.6 / res['dx']))
+    dp_min = np.min(res['p'][~res['solid']]) - P_INF  # lowest pressure in the fluid
+    j_line = int(round(3.6 / res['dx']))  # grid row at y = 3.6 m, just above the cylinder
     Cp_profiles.append((label, res['X'][:, j_line], res['Cp'][:, j_line]))
     print(f"{label:<18} | {V_max:11.3f} | {res['V_max']:7.3f} | {dp_min:18.2f} | {res['Cp_min']:7.3f} | {res['iterations']:5d}")
     return V_max, dp_min
 
 
+# air cases: same geometry, only U changes
 for U, rho in air_cases:
     V_max, dp_min = run_case(U, rho, f'Air, U={U} m/s')
     U_list.append(U)
@@ -57,8 +58,9 @@ plt.close()
 # FIGURE 2: Cp IS THE SAME IN ALL CASES
 plt.figure(figsize=(9, 5))
 styles = ['-', '--', ':', '-.', 'o']
+# one curve per case: if Cp doesn't depend on U or rho, they all overlap
 for (label, x_line, cp_line), style in zip(Cp_profiles, styles):
-    if style == 'o':
+    if style == 'o':  # water as dots, so you can see it on top of the air curves
         plt.plot(x_line[::5], cp_line[::5], 'ko', markersize=4, label=label)
     else:
         plt.plot(x_line, cp_line, style, linewidth=2, label=label)

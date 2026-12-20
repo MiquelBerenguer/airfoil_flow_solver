@@ -36,10 +36,12 @@ def stagnation_points(res, ring_offset=1.5):
     xq, yq = res['xc'] + r * np.cos(phi), res['yc'] + r * np.sin(phi)
     u = interpolate(res, res['u'], xq, yq)
     v = interpolate(res, res['v'], xq, yq)
-    u_theta = -u * np.sin(phi) + v * np.cos(phi)
+    u_theta = -u * np.sin(phi) + v * np.cos(phi)  # velocity along the ring
+    # indices where u_theta changes sign between two consecutive points
     k = np.where(np.sign(u_theta[:-1]) != np.sign(u_theta[1:]))[0]
     # linear interpolation of the zero crossing
     roots = phi[k] - u_theta[k] * (phi[k + 1] - phi[k]) / (u_theta[k + 1] - u_theta[k])
+    # rear point is the one near phi = 0, front point the one near +-180 deg
     rear = roots[np.argmin(np.abs(roots))]
     front = roots[np.argmax(np.abs(roots))]
     return rear, front
@@ -54,6 +56,7 @@ print("-" * 70)
 
 dpsi_values = [-0.5, -0.25, 0.0, 0.25, 0.5]
 cyl = []
+# change psi_b and measure Gamma and the stagnation points each time
 for dpsi in dpsi_values:
     res = simulate(psi_b=U_INF * H / 2 + dpsi * U_INF * D)
     rear, front = stagnation_points(res)
@@ -72,6 +75,7 @@ print(f"\nGamma is linear in dpsi: Gamma = {slope:.3f} * dpsi  (Laplace's equati
 # --- Figure 1: streamlines for dpsi = -0.5, 0, +0.5
 fig, axes = plt.subplots(1, 3, figsize=(13, 4.3))
 levels = np.linspace(0, H, 61)
+# dpsi = -0.5, 0 and +0.5, with the stagnation points marked in yellow
 for ax, c in zip(axes, [cyl[0], cyl[2], cyl[4]]):
     res = c['res']
     psi = np.ma.masked_where(res['solid'], res['psi'])
@@ -137,6 +141,7 @@ if '--reuse' in sys.argv and os.path.exists(KUTTA_FILE):
     res_kutta_6 = simulate(body='naca', dx=1/80, omega=1.95, eps=1e-9, alpha_deg=6, psi_b=psi_b_6)
 else:
     kutta = []
+    # bisection on psi_b for each angle of attack (the slow part, a few minutes)
     for alpha in alphas:
         res = solve_with_kutta(alpha)
         kutta.append(dict(alpha=alpha, psi_b=res['psi_b'], Gamma=res['Gamma']))
@@ -152,10 +157,12 @@ res_sym = simulate(body='naca', dx=1/80, omega=1.95, eps=1e-9, alpha_deg=6,
 fig, axes = plt.subplots(1, 2, figsize=(12, 4.6))
 titles = [f"ψb = U∞H/2 (no circulation): flow wraps around the TE",
           f"Kutta condition: ψb = {res_kutta_6['psi_b']:.3f} m²/s, Γ = {res_kutta_6['Gamma']:.2f} m²/s"]
+# left: without circulation, right: with the Kutta psi_b
 for ax, res, title in zip(axes, [res_sym, res_kutta_6], titles):
     psi = np.ma.masked_where(res['solid'], res['psi'])
     V = np.ma.masked_where(res['solid'], res['V_mag'])
     cf = ax.contourf(res['X'], res['Y'], V, levels=np.linspace(0, 2, 41), cmap='RdYlBu_r', extend='max')
+    # streamlines close to the body one, and the body streamline itself in magenta
     lv = np.linspace(res['psi_b'] - 0.3, res['psi_b'] + 0.3, 25)
     ax.contour(res['X'], res['Y'], psi, levels=lv, colors='k', linewidths=0.6)
     ax.contour(res['X'], res['Y'], res['psi'], levels=[res['psi_b']], colors='magenta', linewidths=2)
