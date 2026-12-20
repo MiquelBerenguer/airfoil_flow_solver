@@ -13,7 +13,8 @@ python3 -m venv .venv
 
 `aime.py` takes about 7 minutes (Kutta bisection for 5 angles of attack). It saves the result in
 `results/kutta_naca0012.json`, which `aimf.py` reuses. Run `aime.py --reuse` to replot without
-recomputing. Figures go to `figures/`, and printed tables are saved in `results/aim*_output.txt`.
+recomputing. `aimf.py` also accepts `kutta_naca0012.json` next to it, so it runs without running
+`aime.py` first. Figures go to `figures/`.
 
 ## Files
 

@@ -90,7 +90,12 @@ plt.close()
 # PART 2: NACA 0012 - lift curve C_L(alpha)
 # =========================================================================
 print("\n=== AIM (f) PART 2: NACA 0012 with Kutta condition (dx = c/80) ===")
-with open('results/kutta_naca0012.json') as f:   # produced by aime.py
+# psi_b values from the Kutta condition, produced by aime.py
+# (in results/ when aime.py was run here, or next to this file if uploaded on its own)
+kutta_file = 'results/kutta_naca0012.json'
+if not os.path.exists(kutta_file):
+    kutta_file = 'kutta_naca0012.json'
+with open(kutta_file) as f:
     kutta = json.load(f)
 
 print(f"{'alpha':>5} | {'CL KJ':>6} | {'CL c.vol.':>9} | {'CL surface':>10} | {'CD c.vol.':>9} | "
