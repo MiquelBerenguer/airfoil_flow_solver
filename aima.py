@@ -1,55 +1,63 @@
-from codibase import simular
+"""
+Aim (a): compute psi, V and p for the reference case (cylinder) and validate
+the code against the potential-flow solution Cp(theta) = 1 - 4 sin^2(theta).
+"""
+import os
 import numpy as np
 import matplotlib.pyplot as plt
-import os
+from solver import simulate, interpolate
 
-# 1. PREPARACIÓ I EXECUCIÓ DEL CAS DE REFERÈNCIA
 os.makedirs('figures', exist_ok=True)
-ref = simular()
 
-print(f"Iteracions: {ref['iteracions']}")
+# 1. REFERENCE CASE
+ref = simulate()
+print(f"Iterations: {ref['iterations']}")
 print(f"V_max / U_inf: {ref['V_max']:.4f}")
 print(f"Cp_min: {ref['Cp_min']:.4f}")
 
-# 2. GRÀFICA 1: STREAMLINES I MAPA DE VELOCITATS
-psi_net = np.ma.masked_where(ref['mask'], ref['psi'])
-V_net = np.ma.masked_where(ref['mask'], ref['V_mag'])
+# 2. FIGURE 1: STREAMLINES AND VELOCITY FIELD
+psi = np.ma.masked_where(ref['solid'], ref['psi'])
+V = np.ma.masked_where(ref['solid'], ref['V_mag'])
 
 plt.figure(figsize=(10, 5))
-plt.contourf(ref['X'], ref['Y'], V_net, levels=30, cmap='jet')
-plt.colorbar(label='Velocitat |V|/U_inf [-]')
-plt.contour(ref['X'], ref['Y'], psi_net, levels=35, colors='black', linewidths=0.7)
+plt.contourf(ref['X'], ref['Y'], V, levels=30, cmap='RdYlBu_r')
+plt.colorbar(label='|V|/U∞ [-]')
+plt.contour(ref['X'], ref['Y'], psi, levels=35, colors='black', linewidths=0.7)
 plt.xlabel('x [m]')
 plt.ylabel('y [m]')
-plt.title('Aim (a): Streamlines i camp de velocitats')
+plt.title('Aim (a): streamlines and velocity magnitude')
 plt.axis('equal')
 plt.savefig('figures/aim_a_streamlines.png', dpi=300, bbox_inches='tight')
-plt.show()
+plt.close()
 
-# 3. GRÀFICA 2: VALIDACIÓ DE Cp SOBRE EL CILINDRE VS TEORIA
-xc, yc, R = 5.0, 3.0, 0.5
-angles = np.linspace(0, np.pi, 100)  # De 0° (morro) a 180° (cua) per la part superior
-Cp_teoric = 1.0 - 4.0 * np.sin(angles)**2
+# 3. FIGURE 2: Cp AROUND THE CYLINDER VS THEORY
+# The staircase body creates artificial velocity peaks at its corners, so the
+# values ON the surface nodes are not reliable. We compare instead on a circle
+# r = 1.2 R (0.1 D off the surface), reading Cp by bilinear interpolation, with
+# the exact potential-flow solution at the same radius:
+#   Cp(r, theta) = 1 - (1 - R^2/r^2)^2 cos^2(theta) - (1 + R^2/r^2)^2 sin^2(theta)
+# which at r = R reduces to Cp = 1 - 4 sin^2(theta).
+R = 0.5
+r_eval = 1.2 * R
+theta = np.linspace(0, np.pi, 181)  # 0 = front stagnation point, 180 deg = rear
+k = R ** 2 / r_eval ** 2
+Cp_theory_r = 1 - (1 - k) ** 2 * np.cos(theta) ** 2 - (1 + k) ** 2 * np.sin(theta) ** 2
+Cp_theory_surface = 1.0 - 4.0 * np.sin(theta) ** 2
 
-# Agafem punts just a sobre de la superfície del cilindre (radi R + 1.5*dx)
-r_eval = R + 1.5 * ref['dx']
-x_eval = xc - r_eval * np.cos(angles)  # cos(0) a l'esquerra (theta=0 al morro)
-y_eval = yc + r_eval * np.sin(angles)
-
-# Busquem el node més proper de la graella per a cada angle i llegim el seu Cp
-Cp_num = []
-for xe, ye in zip(x_eval, y_eval):
-    i_prop = np.argmin(np.abs(ref['X'][:, 0] - xe))
-    j_prop = np.argmin(np.abs(ref['Y'][0, :] - ye))
-    Cp_num.append(ref['Cp'][i_prop, j_prop])
-
+fine = simulate(dx=1/40, eps=1e-9, omega=1.95)
 plt.figure(figsize=(8, 5))
-plt.plot(np.degrees(angles), Cp_teoric, 'k--', linewidth=2, label='Teoria (flux infinit)')
-plt.plot(np.degrees(angles), Cp_num, 'ro-', markersize=4, label='Numèric (Malla 201x121)')
-plt.xlabel('Angle θ des del punt d\'estancament frontal [graus]')
-plt.ylabel('Coeficient de pressió Cp [-]')
-plt.title('Validació: Cp superficial vs Solució analítica')
+plt.plot(np.degrees(theta), Cp_theory_surface, ':', color='0.6', label='Theory on the surface (r = R)')
+plt.plot(np.degrees(theta), Cp_theory_r, 'k--', linewidth=2, label='Theory at r = 1.2R')
+for res, style, label in [(ref, 'o', 'Numerical, Δx = D/20'), (fine, '-', 'Numerical, Δx = D/40')]:
+    xq = res['xc'] - r_eval * np.cos(theta)
+    yq = res['yc'] + r_eval * np.sin(theta)
+    Cp_num = interpolate(res, res['Cp'], xq, yq)
+    plt.plot(np.degrees(theta)[::(6 if style == 'o' else 1)], Cp_num[::(6 if style == 'o' else 1)],
+             style, color='C3', markersize=4, label=label)
+plt.xlabel('Angle θ from the front stagnation point [deg]')
+plt.ylabel('Pressure coefficient Cp [-]')
+plt.title('Validation: Cp around the cylinder vs analytical solution')
 plt.legend()
-plt.grid(True)
-plt.savefig('figures/aim_a_validacio_Cp.png', dpi=300, bbox_inches='tight')
-plt.show()
+plt.grid(True, alpha=0.3)
+plt.savefig('figures/aim_a_validation_Cp.png', dpi=300, bbox_inches='tight')
+plt.close()
